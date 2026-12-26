@@ -5,7 +5,7 @@
   const settingsPresent = Boolean(cfg.url && cfg.publishableKey);
   const configured = Boolean(settingsPresent && sdk?.createClient);
   const client = configured ? sdk.createClient(cfg.url, cfg.publishableKey, {
-    auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+    auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, flowType: 'pkce' }
   }) : null;
 
   const requireClient = () => {
@@ -55,6 +55,44 @@
       throw new Error('Akun Auth berhasil diverifikasi, tetapi profil atau role belum terdaftar dengan benar di public.profiles. Jalankan SQL setup/create_admin_profile.sql setelah akun Auth dibuat.');
     }
     return { user: data.user, profile };
+  }
+
+  function onAuthStateChange(callback) {
+    if (typeof callback !== 'function') throw new Error('Callback autentikasi tidak valid.');
+    return requireClient().auth.onAuthStateChange(callback);
+  }
+
+  async function requestPasswordReset(email, redirectTo) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) throw new Error('Email akun wajib diisi.');
+    let destination;
+    try {
+      destination = new URL(redirectTo, window.location.href);
+    } catch {
+      throw new Error('Alamat tujuan pemulihan tidak valid.');
+    }
+    const expectedPath = new URL('reset-password.html', window.location.href).pathname;
+    if (destination.origin !== window.location.origin || destination.pathname !== expectedPath) {
+      throw new Error('Alamat tujuan pemulihan harus halaman reset-password pada website yang sama.');
+    }
+    const { error } = await requireClient().auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: destination.href
+    });
+    if (error) throw error;
+  }
+
+  async function updateOwnPassword(newPassword) {
+    const password = String(newPassword || '');
+    if (password.length < 12) throw new Error('Password baru harus memiliki minimal 12 karakter.');
+    const c = requireClient();
+    const { data: sessionData, error: sessionError } = await c.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session?.user?.id) {
+      throw new Error('Sesi pemulihan tidak tersedia atau sudah kedaluwarsa.');
+    }
+    const { data, error } = await c.auth.updateUser({ password });
+    if (error) throw error;
+    return data.user;
   }
 
   async function signOut() {
@@ -353,6 +391,7 @@
 
   window.KOSPAIBackend = {
     configured, settingsPresent, client, getSessionProfile, loadProfile, signIn, signOut,
+    onAuthStateChange, requestPasswordReset, updateOwnPassword,
     loadEvents, insertEvent, deleteEvent, loadTarawihSchedules, saveTarawihSchedules,
     loadMeetingMinutes, insertMeetingMinute, updateMeetingMinute, setMeetingMinuteStatus,
     deleteMeetingMinute, uploadMeetingMinuteFile, removeMeetingMinuteFile, createMeetingMinuteFileUrl,
