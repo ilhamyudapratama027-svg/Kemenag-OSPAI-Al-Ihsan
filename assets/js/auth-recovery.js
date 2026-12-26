@@ -113,13 +113,32 @@
       button.textContent = 'Permintaan terkirim';
     } catch (error) {
       console.error('Password reset request:', error);
-      feedback(
-        requestFeedback,
-        'Permintaan belum dapat diproses. Periksa koneksi dan Redirect URLs Supabase, lalu coba kembali.',
-        true
-      );
-      button.disabled = false;
-      button.textContent = 'Kirim tautan reset';
+      const status = Number(error?.status || error?.statusCode || 0);
+      const code = String(error?.code || '').toLowerCase();
+      const message = String(error?.message || '').toLowerCase();
+      const rateLimited =
+        status === 429 ||
+        code.includes('rate_limit') ||
+        message.includes('rate limit') ||
+        message.includes('too many requests');
+
+      if (rateLimited) {
+        feedback(
+          requestFeedback,
+          'Batas pengiriman email Supabase telah tercapai (HTTP 429). Jangan meminta tautan berulang kali. Layanan email bawaan membatasi seluruh proyek hingga 2 email per jam. Tunggu sampai kuota tersedia kembali atau gunakan custom SMTP yang sudah dikonfigurasi.',
+          true
+        );
+        button.disabled = true;
+        button.textContent = 'Batas pengiriman tercapai';
+      } else {
+        feedback(
+          requestFeedback,
+          'Permintaan belum dapat diproses. Periksa koneksi dan konfigurasi Supabase, lalu coba kembali nanti.',
+          true
+        );
+        button.disabled = false;
+        button.textContent = 'Kirim tautan reset';
+      }
     } finally {
       requestBusy = false;
     }
