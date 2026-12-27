@@ -145,10 +145,11 @@ begin
   end if;
 
   if new.id is distinct from old.id
-     or new.created_by is distinct from old.created_by
+     or (new.created_by is distinct from old.created_by and new.created_by is not null)
      or new.created_at is distinct from old.created_at then
-    raise exception 'Identitas album, pembuat, dan waktu pembuatan tidak dapat diubah.';
+    raise exception 'Identitas album, pembuat, dan waktu pembuatan tidak dapat diganti.';
   end if;
+  -- FK ON DELETE SET NULL tetap dapat membersihkan referensi Auth yang dihapus.
 
   new.updated_at := now();
   return new;
@@ -200,10 +201,11 @@ begin
      or new.original_name is distinct from old.original_name
      or new.mime_type is distinct from old.mime_type
      or new.file_size is distinct from old.file_size
-     or new.created_by is distinct from old.created_by
+     or (new.created_by is distinct from old.created_by and new.created_by is not null)
      or new.created_at is distinct from old.created_at then
-    raise exception 'Identitas, lokasi Storage, dan metadata teknis file tidak dapat diubah.';
+    raise exception 'Identitas, lokasi Storage, dan metadata teknis file tidak dapat diganti.';
   end if;
+  -- FK ON DELETE SET NULL tetap dapat membersihkan referensi Auth yang dihapus.
 
   return new;
 end;
