@@ -84,3 +84,12 @@ Jika migration belum dijalankan, halaman akan menampilkan pesan bahwa tabel/buck
 ## GitHub Pages: pemulihan tampilan tanpa CSS
 
 Jika website hanya menampilkan HTML polos, stylesheet tidak termuat. Pastikan file `assets/css/style.css` benar-benar ada pada root repository dalam folder huruf kecil `assets/css/`, dan seluruh JavaScript tersedia pada `assets/js/`. Pada GitHub Pages project site, file tersebut harus dapat dibuka di `https://USERNAME.github.io/REPOSITORY/assets/css/style.css`. Upload seluruh isi ZIP ke root repository (jangan membuat subfolder `kemenag-ospai-v1.2.3-github/` tambahan). Gunakan Settings → Pages → branch publikasi → `/(root)`. Setelah deployment, lakukan hard refresh `Ctrl+F5`.
+
+
+## Uang Kas Divisi V1.6
+
+Pengembangan Uang Kas berada pada branch `feature/uang-kas-v1.6-release`. Modul memberi kewenangan setara kepada semua profil pengurus aktif yang terdaftar dengan role `admin`, `editor`, atau `treasurer`. Setiap pengurus tetap memakai akun pribadi supaya pencatatan audit mengidentifikasi pelaku transaksi.
+
+Pastikan migration 001 sampai 004 sudah berhasil. Karena migration 004 telah dijalankan pada proyek, jalankan migration tambahan `supabase/migrations/005_cash_pengurus_access.sql` satu kali untuk memberi akses kas setara pada semua pengurus. Jangan menjalankan ulang migration 004. Jalankan diagnostik pada `supabase/diagnostics/check_cash_management.sql` dan `supabase/diagnostics/check_cash_pengurus_access.sql`.
+
+Bukti transaksi disimpan dalam bucket privat. Transaksi tidak dihapus permanen; pembatalan memerlukan alasan dan tetap dicatat dalam audit. Detail instalasi dan uji penerimaan tersedia pada `DEPLOY-UANG-KAS-V1.6.md`.
