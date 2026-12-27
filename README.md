@@ -91,4 +91,4 @@ Jika website hanya menampilkan HTML polos, stylesheet tidak termuat. Pastikan fi
 
 Source pengembangan Uang Kas berada pada branch \`feature/uang-kas-v1.6\`. Setelah pemeriksaan source dan uji penerimaan, jalankan \`supabase/migrations/004_cash_management.sql\` SETELAH migration 001, 002, dan 003 sukses. Lalu jalankan \`supabase/diagnostics/check_cash_management.sql\`.
 
-Modul hanya dapat diakses Admin dan Bendahara. Saldo dihitung dari transaksi berstatus \`posted\`, bukti disimpan privat dalam bucket \`cash-transaction-receipts\`, dan pembatalan transaksi hanya dapat dilakukan Admin dengan alasan. Transaksi tidak dihapus permanen. Rincian pemasangan dan pengujian ada di \`DEPLOY-UANG-KAS-V1.6.md\`.
+Modul Uang Kas memberikan kewenangan setara kepada seluruh profil pengurus aktif (`admin`, `editor`, `treasurer`) setelah migration 005 dijalankan. Setiap pengurus memakai akun pribadi. Saldo dihitung dari transaksi berstatus `posted`, bukti disimpan privat dalam bucket `cash-transaction-receipts`, pembatalan wajib disertai alasan, dan transaksi tidak dihapus permanen. Rincian pemasangan dan pengujian ada di `DEPLOY-UANG-KAS-V1.6.md`.
