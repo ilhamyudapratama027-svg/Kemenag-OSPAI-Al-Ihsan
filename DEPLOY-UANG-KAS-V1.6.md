@@ -11,8 +11,15 @@ Implementasi dikembangkan pada branch \`feature/uang-kas-v1.6\`, tidak langsung 
 - Pencarian dan filter tanggal, jenis, status.
 - Ekspor transaksi terfilter ke CSV.
 - Riwayat audit otomatis untuk insert, update, dan pembatalan.
-- Transaksi tidak dapat dihapus permanen. Pembatalan hanya oleh Admin dan wajib disertai alasan. Status voided dikecualikan dari saldo.
-- Admin melihat dan mengelola semua transaksi. Bendahara dapat membuat dan mengubah transaksi miliknya sendiri. Editor tidak diberi akses ke data kas.
+- Semua profil pengurus aktif (`admin`, `editor`, `treasurer`) memiliki kewenangan kas yang setara: melihat, menambah, mengedit, dan membatalkan dengan alasan. Setiap orang tetap menggunakan akun pribadi, bukan kata sandi bersama.
+- Transaksi tidak dapat dihapus permanen. Pembatalan oleh pengurus wajib disertai alasan minimal 8 karakter. Status voided dikecualikan dari saldo dan tetap tersimpan dalam audit.
+- Keanggotaan akses direpresentasikan oleh baris profil yang masih terdaftar di `public.profiles`. Menonaktifkan profil membuat pengguna kehilangan akses aplikasi setelah sesi diperbarui.
+
+## Kebijakan satu tingkat akses pengurus
+
+Migration 004 awalnya membatasi akses kas pada Admin dan Bendahara. Karena semua pengurus aktif perlu memperoleh akses setara, jalankan migration tambahan `supabase/migrations/005_cash_pengurus_access.sql` setelah 004. Migration 005 mengubah policy kas, audit, dan Storage agar berlaku untuk ketiga role profil yang sudah ada (`admin`, `editor`, `treasurer`). Tidak perlu mengubah constraint role pada migration 001.
+
+Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username/password bersama karena identitas pelaku transaksi dan audit akan hilang. Profil di `public.profiles` menjadi daftar akun yang berhak masuk. Pengurus yang tidak lagi aktif harus dinonaktifkan dengan menghapus/menonaktifkan profilnya melalui administrator database, bukan menghapus catatan transaksi.
 
 ## File perubahan
 - \`uang-kas.html\`
@@ -36,9 +43,8 @@ Implementasi dikembangkan pada branch \`feature/uang-kas-v1.6\`, tidak langsung 
 3. Periksa ringkasan saldo dan nilai CSV.
 4. Buka bukti transaksi dari daftar.
 5. Edit transaksi; pastikan riwayat audit bertambah.
-6. Batalkan satu transaksi sebagai Admin dengan alasan minimal 8 karakter; saldo harus mengecualikannya dan transaksi tetap tampil saat filter Dibatalkan.
-7. Login sebagai Bendahara. Buat transaksi baru, ubah transaksi yang dibuat oleh akun Bendahara tersebut, dan pastikan kontrol Batalkan tidak tersedia.
-8. Login sebagai Editor; halaman harus menolak akses ke buku kas.
+6. Batalkan satu transaksi sebagai salah satu pengurus dengan alasan minimal 8 karakter; saldo harus mengecualikannya dan transaksi tetap tampil saat filter Dibatalkan.
+7. Login menggunakan akun pribadi pengurus lain (role `editor` atau `treasurer`). Pastikan dapat membaca, menambah, mengedit, dan membatalkan transaksi. Pastikan audit mencatat UUID akun yang benar.
 9. Pastikan transaksi tidak memiliki tombol hapus dan bukti terpasang tidak dapat diganti.
 
 ## Keamanan dan catatan
