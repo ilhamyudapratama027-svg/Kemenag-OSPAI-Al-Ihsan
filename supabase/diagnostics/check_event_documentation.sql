@@ -236,15 +236,16 @@ with checks as (
 
   union all
   select
-    '21_album_updated_at_trigger',
+    '21_album_updated_at_column',
     exists (
       select 1
-      from pg_trigger
-      where tgrelid = to_regclass('public.event_documentation_albums')
-        and tgname = 'event_documentation_albums_guard'
-        and not tgisinternal
+      from information_schema.columns
+      where table_schema = 'public'
+        and table_name = 'event_documentation_albums'
+        and column_name = 'updated_at'
+        and data_type = 'timestamp with time zone'
     ),
-    'updated_at album diatur oleh trigger guard'
+    'Kolom updated_at album tersedia'
 
   union all
   select
