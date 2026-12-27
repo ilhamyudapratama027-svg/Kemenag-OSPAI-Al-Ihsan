@@ -88,8 +88,11 @@ Jika website hanya menampilkan HTML polos, stylesheet tidak termuat. Pastikan fi
 
 ## Uang Kas Divisi V1.6
 
-Pengembangan Uang Kas berada pada branch `feature/uang-kas-v1.6-release`. Modul memberi kewenangan setara kepada semua profil pengurus aktif yang terdaftar dengan role `admin`, `editor`, atau `treasurer`. Setiap pengurus tetap memakai akun pribadi supaya pencatatan audit mengidentifikasi pelaku transaksi.
+Pengembangan Uang Kas berada pada branch `feature/uang-kas-v1.6-release`. Modul memberi kewenangan setara kepada role profil `admin`, `editor`, atau `treasurer`. Sesuai keputusan organisasi, seluruh pengurus menggunakan satu akun login bersama. Audit tetap menyimpan waktu dan perubahan, tetapi UUID pelaku akan selalu merujuk akun bersama sehingga tidak membedakan individu.
 
 Pastikan migration 001 sampai 004 sudah berhasil. Karena migration 004 telah dijalankan pada proyek, jalankan migration tambahan `supabase/migrations/005_cash_pengurus_access.sql` satu kali untuk memberi akses kas setara pada semua pengurus. Jangan menjalankan ulang migration 004. Jalankan diagnostik pada `supabase/diagnostics/check_cash_management.sql` dan `supabase/diagnostics/check_cash_pengurus_access.sql`.
 
 Bukti transaksi disimpan dalam bucket privat. Transaksi tidak dihapus permanen; pembatalan memerlukan alasan dan tetap dicatat dalam audit. Detail instalasi dan uji penerimaan tersedia pada `DEPLOY-UANG-KAS-V1.6.md`.
+
+
+Catatan penggunaan akun: kredensial bersama tidak boleh disimpan dalam repository atau source code. Ganti password saat pergantian kepengurusan atau jika kredensial terpapar. Jangan menganggap UUID pada audit sebagai identitas individual ketika akun dipakai bersama.
