@@ -11,15 +11,20 @@ Implementasi dikembangkan pada branch \`feature/uang-kas-v1.6\`, tidak langsung 
 - Pencarian dan filter tanggal, jenis, status.
 - Ekspor transaksi terfilter ke CSV.
 - Riwayat audit otomatis untuk insert, update, dan pembatalan.
-- Semua profil pengurus aktif (`admin`, `editor`, `treasurer`) memiliki kewenangan kas yang setara: melihat, menambah, mengedit, dan membatalkan dengan alasan. Setiap orang tetap menggunakan akun pribadi, bukan kata sandi bersama.
+- Operasional saat ini memakai satu akun Administrator bersama untuk seluruh anggota. Semua pemegang kredensial memiliki kewenangan Administrator; audit akan menampilkan UUID akun yang sama untuk setiap anggota dan tidak dapat mengidentifikasi individu pelaku.
 - Transaksi tidak dapat dihapus permanen. Pembatalan oleh pengurus wajib disertai alasan minimal 8 karakter. Status voided dikecualikan dari saldo dan tetap tersimpan dalam audit.
 - Keanggotaan akses direpresentasikan oleh baris profil yang masih terdaftar di `public.profiles`. Menonaktifkan profil membuat pengguna kehilangan akses aplikasi setelah sesi diperbarui.
 
-## Kebijakan satu tingkat akses pengurus
+## Model akses yang dipakai saat ini
 
-Migration 004 awalnya membatasi akses kas pada Admin dan Bendahara. Karena semua pengurus aktif perlu memperoleh akses setara, jalankan migration tambahan `supabase/migrations/005_cash_pengurus_access.sql` setelah 004. Migration 005 mengubah policy kas, audit, dan Storage agar berlaku untuk ketiga role profil yang sudah ada (`admin`, `editor`, `treasurer`). Tidak perlu mengubah constraint role pada migration 001.
+Seluruh anggota menggunakan satu akun Administrator bersama sesuai keputusan pengelola. Dengan model ini:
+- Tidak perlu membuat akun Bendahara atau akun Auth tambahan.
+- Tidak perlu menjalankan migration `005_cash_pengurus_access.sql`; migration 004 sudah memberi akses penuh kepada role `admin`.
+- Semua pemegang username/password bersama mempunyai hak Administrator yang sama, termasuk melihat, menambah, mengedit, dan membatalkan transaksi dengan alasan.
+- Audit tetap mencatat aktivitas, tetapi semua tindakan menggunakan UUID akun Administrator yang sama. Sistem tidak dapat membedakan anggota yang melakukan tindakan.
+- Jangan menaruh username/password di source code, README, atau GitHub.
 
-Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username/password bersama karena identitas pelaku transaksi dan audit akan hilang. Profil di `public.profiles` menjadi daftar akun yang berhak masuk. Pengurus yang tidak lagi aktif harus dinonaktifkan dengan menghapus/menonaktifkan profilnya melalui administrator database, bukan menghapus catatan transaksi.
+Migration 005 tetap tersedia sebagai opsi untuk perubahan model akses di masa depan, apabila organisasi kelak membuat akun Auth terpisah bagi role `editor` dan `treasurer` lalu secara sadar memberikan kewenangan kas setara. Jangan jalankan migration 005 untuk model satu akun Administrator bersama yang digunakan sekarang.
 
 ## File perubahan
 - \`uang-kas.html\`
@@ -44,8 +49,8 @@ Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username
 4. Buka bukti transaksi dari daftar.
 5. Edit transaksi; pastikan riwayat audit bertambah.
 6. Batalkan satu transaksi sebagai salah satu pengurus dengan alasan minimal 8 karakter; saldo harus mengecualikannya dan transaksi tetap tampil saat filter Dibatalkan.
-7. Login menggunakan akun pribadi pengurus lain (role `editor` atau `treasurer`). Pastikan dapat membaca, menambah, mengedit, dan membatalkan transaksi. Pastikan audit mencatat UUID akun yang benar.
-9. Pastikan transaksi tidak memiliki tombol hapus dan bukti terpasang tidak dapat diganti.
+7. Untuk model satu akun bersama saat ini, pastikan akun Administrator dapat membaca, menambah, mengedit, serta membatalkan transaksi dengan alasan. Audit akan memakai UUID akun yang sama.
+8. Pastikan transaksi tidak memiliki tombol hapus dan bukti terpasang tidak dapat diganti.
 
 ## Keamanan dan catatan
 - Database RLS adalah batas keamanan utama; pembatasan tombol pada browser hanya UX.
