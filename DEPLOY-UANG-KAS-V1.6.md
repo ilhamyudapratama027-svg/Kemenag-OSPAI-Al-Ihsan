@@ -1,6 +1,6 @@
-# Uang Kas Divisi V1.6 — Tahap Pengembangan
+# Uang Kas Divisi V1.6 — Panduan Rilis
 
-Implementasi dikembangkan pada branch \`feature/uang-kas-v1.6\`, tidak langsung ke \`main\`.
+Modul Uang Kas V1.6 sudah tersedia pada branch `main` dan ditinjau melalui pengujian lokal serta Supabase.
 
 ## Fitur
 - Pencatatan pemasukan dan pengeluaran.
@@ -11,15 +11,20 @@ Implementasi dikembangkan pada branch \`feature/uang-kas-v1.6\`, tidak langsung 
 - Pencarian dan filter tanggal, jenis, status.
 - Ekspor transaksi terfilter ke CSV.
 - Riwayat audit otomatis untuk insert, update, dan pembatalan.
-- Semua profil pengurus aktif (`admin`, `editor`, `treasurer`) memiliki kewenangan kas yang setara: melihat, menambah, mengedit, dan membatalkan dengan alasan. Setiap orang tetap menggunakan akun pribadi, bukan kata sandi bersama.
+- Operasional saat ini memakai satu akun Administrator bersama untuk seluruh anggota. Semua pemegang kredensial memiliki kewenangan Administrator yang sama; audit mencatat UUID akun yang sama sehingga tidak dapat membedakan individu pelaku.
 - Transaksi tidak dapat dihapus permanen. Pembatalan oleh pengurus wajib disertai alasan minimal 8 karakter. Status voided dikecualikan dari saldo dan tetap tersimpan dalam audit.
 - Keanggotaan akses direpresentasikan oleh baris profil yang masih terdaftar di `public.profiles`. Menonaktifkan profil membuat pengguna kehilangan akses aplikasi setelah sesi diperbarui.
 
-## Kebijakan satu tingkat akses pengurus
+## Model akses yang digunakan saat ini
 
-Migration 004 awalnya membatasi akses kas pada Admin dan Bendahara. Karena semua pengurus aktif perlu memperoleh akses setara, jalankan migration tambahan `supabase/migrations/005_cash_pengurus_access.sql` setelah 004. Migration 005 mengubah policy kas, audit, dan Storage agar berlaku untuk ketiga role profil yang sudah ada (`admin`, `editor`, `treasurer`). Tidak perlu mengubah constraint role pada migration 001.
+Seluruh anggota memakai satu akun Administrator bersama sesuai keputusan pengelola. Dengan model ini:
+- Tidak perlu membuat akun Bendahara atau akun Auth tambahan.
+- Migration 004 sudah memberi akses penuh kepada role `admin`; migration 005 tidak perlu dijalankan untuk pola ini.
+- Semua pemegang username/password bersama memiliki hak Administrator, termasuk membaca, menambah, mengedit, dan membatalkan transaksi dengan alasan.
+- Audit tetap aktif, tetapi seluruh aktivitas memakai UUID akun Administrator yang sama sehingga identitas individu pelaku tidak dapat dibedakan.
+- Jangan menyimpan username/password di source code, README, atau GitHub.
 
-Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username/password bersama karena identitas pelaku transaksi dan audit akan hilang. Profil di `public.profiles` menjadi daftar akun yang berhak masuk. Pengurus yang tidak lagi aktif harus dinonaktifkan dengan menghapus/menonaktifkan profilnya melalui administrator database, bukan menghapus catatan transaksi.
+Migration 005 tetap tersedia sebagai opsi masa depan apabila organisasi kelak menggunakan akun Auth terpisah untuk role `editor` atau `treasurer` dan ingin memberikan kewenangan kas setara. Jangan jalankan migration 005 pada konfigurasi satu akun Administrator bersama saat ini.
 
 ## File perubahan
 - \`uang-kas.html\`
@@ -30,12 +35,16 @@ Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username
 - \`supabase/diagnostics/check_cash_management.sql\`
 - \`README.md\`
 
-## Penerapan database (setelah patch ditinjau dan disetujui)
-1. Pastikan migration \`001\`, \`002\`, dan \`003\` sudah sukses.
-2. Pada Supabase Dashboard → SQL Editor, jalankan \`supabase/migrations/004_cash_management.sql\` satu kali.
-3. Jalankan \`supabase/diagnostics/check_cash_management.sql\`.
-4. Nilai yang diharapkan: tabel transaksi dan audit tersedia, kedua RLS aktif, bucket privat, batas file 20,971,520 bytes, tiga policy tabel kas, satu policy audit, tiga policy Storage.
-5. Uji dengan data transaksi percobaan sebelum memasukkan catatan keuangan sesungguhnya.
+## Status database dan penyiapan proyek baru
+
+**Proyek Supabase produksi saat ini:** migration `004_cash_management.sql` sudah dijalankan dan struktur tabel, RLS, bucket privat, policy, serta trigger sudah diperiksa. Jangan jalankan ulang migration 004 pada proyek ini.
+
+Untuk proyek Supabase baru:
+1. Pastikan migration `001`, `002`, dan `003` sudah sukses.
+2. Jalankan `supabase/migrations/004_cash_management.sql` satu kali.
+3. Jalankan `supabase/diagnostics/check_cash_management.sql`.
+4. Pastikan tabel transaksi dan audit tersedia, RLS aktif, bucket privat, batas file 20,971,520 bytes, serta policy dan trigger sesuai hasil diagnostik.
+5. Migration 005 tidak diperlukan untuk satu akun Administrator bersama. Jalankan hanya jika pengelola kelak memilih akun Auth terpisah untuk role lain dan sudah meninjau dampak hak aksesnya.
 
 ## Uji fungsional
 1. Login sebagai Admin, buat transaksi pemasukan tanpa lampiran.
@@ -44,8 +53,8 @@ Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username
 4. Buka bukti transaksi dari daftar.
 5. Edit transaksi; pastikan riwayat audit bertambah.
 6. Batalkan satu transaksi sebagai salah satu pengurus dengan alasan minimal 8 karakter; saldo harus mengecualikannya dan transaksi tetap tampil saat filter Dibatalkan.
-7. Login menggunakan akun pribadi pengurus lain (role `editor` atau `treasurer`). Pastikan dapat membaca, menambah, mengedit, dan membatalkan transaksi. Pastikan audit mencatat UUID akun yang benar.
-9. Pastikan transaksi tidak memiliki tombol hapus dan bukti terpasang tidak dapat diganti.
+7. Dengan model satu akun bersama, pastikan akun Administrator dapat membaca, menambah, mengedit, serta membatalkan transaksi dengan alasan. Periksa bahwa audit mencatat UUID akun yang sama.
+8. Pastikan transaksi tidak memiliki tombol hapus dan bukti terpasang tidak dapat diganti.
 
 ## Keamanan dan catatan
 - Database RLS adalah batas keamanan utama; pembatasan tombol pada browser hanya UX.
