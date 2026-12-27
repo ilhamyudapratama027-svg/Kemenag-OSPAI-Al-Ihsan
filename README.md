@@ -77,7 +77,7 @@ Jika migration belum dijalankan, halaman akan menampilkan pesan bahwa tabel/buck
 
 ## Batasan V1.2.3
 - Form tambah agenda dan penyimpanan jadwal imam aktif setelah role admin/editor terbaca dan Supabase terhubung.
-- Notulensi Rapat telah dikembangkan pada V1.5 tahap pertama. Uang Kas Divisi V1.6 sedang disiapkan pada branch feature terpisah dan belum digabungkan ke main. Dokumentasi dan Arsip masih menunggu tahap pengembangan masing-masing. Upload E-Sertifikat belum termasuk pada tahap ini.
+- Notulensi Rapat V1.5 dan Uang Kas Divisi V1.6 telah tersedia pada branch `main`. Dokumentasi Acara dan Arsip Organisasi masih menunggu tahap pengembangan masing-masing. Upload E-Sertifikat belum termasuk pada tahap ini.
 - Pemulihan password melalui email tersedia pada `reset-password.html` menggunakan Supabase Auth PKCE. Fitur ini hanya memulihkan akun Auth yang sudah ada; tidak membuka pendaftaran publik dan tidak mengubah role profil. Konfigurasi Redirect URLs dan panduan pengujian ada di `RESET-PASSWORD-SETUP.md`.
 - Foto pesantren perlu ditempatkan di `assets/images/pondok-al-ihsan.webp` jika ingin digunakan kembali sebagai gambar banner. Paket ini menyediakan layout yang tetap utuh tanpa bergantung pada foto.
 
@@ -89,6 +89,6 @@ Jika website hanya menampilkan HTML polos, stylesheet tidak termuat. Pastikan fi
 
 ## Uang Kas Divisi V1.6
 
-Source pengembangan Uang Kas berada pada branch \`feature/uang-kas-v1.6\`. Setelah pemeriksaan source dan uji penerimaan, jalankan \`supabase/migrations/004_cash_management.sql\` SETELAH migration 001, 002, dan 003 sukses. Lalu jalankan \`supabase/diagnostics/check_cash_management.sql\`.
+Buku Kas Divisi V1.6 telah dirilis pada branch `main` melalui commit `3d6c875`. Pada proyek Supabase produksi saat ini, migration 004 sudah dijalankan dan diverifikasi; jangan jalankan ulang migration tersebut.
 
-Modul Uang Kas memberikan kewenangan setara kepada seluruh profil pengurus aktif (`admin`, `editor`, `treasurer`) setelah migration 005 dijalankan. Setiap pengurus memakai akun pribadi. Saldo dihitung dari transaksi berstatus `posted`, bukti disimpan privat dalam bucket `cash-transaction-receipts`, pembatalan wajib disertai alasan, dan transaksi tidak dihapus permanen. Rincian pemasangan dan pengujian ada di `DEPLOY-UANG-KAS-V1.6.md`.
+Untuk operasional, seluruh anggota memakai satu akun Administrator bersama sesuai keputusan pengelola. Semua pemegang kredensial memiliki hak Administrator, sedangkan audit akan mencatat UUID akun yang sama dan tidak dapat membedakan individu pelaku. Migration `005_cash_pengurus_access.sql` tidak diperlukan untuk model satu akun Administrator ini; migration tersebut hanya opsi bila kelak pengurus memakai akun Auth terpisah dengan role `editor` atau `treasurer`. Saldo dihitung dari transaksi `posted`, bukti disimpan privat pada bucket `cash-transaction-receipts`, pembatalan wajib disertai alasan, dan transaksi tidak dapat dihapus permanen. Untuk proyek Supabase baru, jalankan migration 004 setelah 001–003, kemudian jalankan `supabase/diagnostics/check_cash_management.sql`. Rincian ada di `DEPLOY-UANG-KAS-V1.6.md`.
