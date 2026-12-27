@@ -5,7 +5,7 @@
   const settingsPresent = Boolean(cfg.url && cfg.publishableKey);
   const configured = Boolean(settingsPresent && sdk?.createClient);
   const client = configured ? sdk.createClient(cfg.url, cfg.publishableKey, {
-    auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true }
+    auth: { autoRefreshToken: true, persistSession: true, detectSessionInUrl: true, flowType: 'pkce' }
   }) : null;
 
   const requireClient = () => {
@@ -55,6 +55,44 @@
       throw new Error('Akun Auth berhasil diverifikasi, tetapi profil atau role belum terdaftar dengan benar di public.profiles. Jalankan SQL setup/create_admin_profile.sql setelah akun Auth dibuat.');
     }
     return { user: data.user, profile };
+  }
+
+  function onAuthStateChange(callback) {
+    if (typeof callback !== 'function') throw new Error('Callback autentikasi tidak valid.');
+    return requireClient().auth.onAuthStateChange(callback);
+  }
+
+  async function requestPasswordReset(email, redirectTo) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) throw new Error('Email akun wajib diisi.');
+    let destination;
+    try {
+      destination = new URL(redirectTo, window.location.href);
+    } catch {
+      throw new Error('Alamat tujuan pemulihan tidak valid.');
+    }
+    const expectedPath = new URL('reset-password.html', window.location.href).pathname;
+    if (destination.origin !== window.location.origin || destination.pathname !== expectedPath) {
+      throw new Error('Alamat tujuan pemulihan harus halaman reset-password pada website yang sama.');
+    }
+    const { error } = await requireClient().auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: destination.href
+    });
+    if (error) throw error;
+  }
+
+  async function updateOwnPassword(newPassword) {
+    const password = String(newPassword || '');
+    if (password.length < 12) throw new Error('Password baru harus memiliki minimal 12 karakter.');
+    const c = requireClient();
+    const { data: sessionData, error: sessionError } = await c.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!sessionData.session?.user?.id) {
+      throw new Error('Sesi pemulihan tidak tersedia atau sudah kedaluwarsa.');
+    }
+    const { data, error } = await c.auth.updateUser({ password });
+    if (error) throw error;
+    return data.user;
   }
 
   async function signOut() {
@@ -193,6 +231,133 @@
     return data.signedUrl;
   }
 
+  // Modul Buku Kas V1.6. Seluruh query tunduk pada RLS migration 004.
+  async function loadCashTransactions() {
+    const c = requireClient();
+    const rows = [];
+    const pageSize = 1000;
+    for (let offset = 0; ; offset += pageSize) {
+      const { data, error } = await c.from('cash_transactions')
+        .select('id,transaction_date,transaction_type,category,counterparty,description,amount,status,void_reason,voided_by,voided_at,receipt_path,receipt_name,receipt_mime,receipt_size,created_by,updated_by,created_at,updated_at')
+        .order('transaction_date', { ascending: false })
+        .order('created_at', { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      rows.push(...(data || []));
+      if (!data || data.length < pageSize) break;
+    }
+    return rows;
+  }
+
+  async function insertCashTransaction(record) {
+    const c = requireClient();
+    const { data: userData, error: userError } = await c.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user?.id) throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
+    const payload = {
+      id: record.id,
+      transaction_date: record.transaction_date,
+      transaction_type: record.transaction_type,
+      category: record.category,
+      counterparty: record.counterparty || null,
+      description: record.description || '',
+      amount: record.amount,
+      created_by: userData.user.id,
+      status: 'posted',
+      receipt_path: record.receipt_path || null,
+      receipt_name: record.receipt_name || null,
+      receipt_mime: record.receipt_mime || null,
+      receipt_size: record.receipt_size || null
+    };
+    const { data, error } = await c.from('cash_transactions').insert(payload).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function updateCashTransaction(id, record) {
+    const payload = {
+      transaction_date: record.transaction_date,
+      transaction_type: record.transaction_type,
+      category: record.category,
+      counterparty: record.counterparty || null,
+      description: record.description || '',
+      amount: record.amount
+    };
+    const { data, error } = await requireClient().from('cash_transactions')
+      .update(payload).eq('id', id).eq('status', 'posted').select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function voidCashTransaction(id, reason) {
+    const cleanReason = String(reason || '').trim();
+    if (cleanReason.length < 8) throw new Error('Alasan pembatalan minimal 8 karakter.');
+    const { data, error } = await requireClient().from('cash_transactions')
+      .update({ status: 'voided', void_reason: cleanReason })
+      .eq('id', id).eq('status', 'posted').select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function uploadCashReceipt(transactionId, file, contentType) {
+    const c = requireClient();
+    const { data: userData, error: userError } = await c.auth.getUser();
+    if (userError) throw userError;
+    if (!userData.user?.id) throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
+    const safeName = String(file?.name || 'bukti-transaksi').normalize('NFKC')
+      .replace(/[\\/]/g, '-')
+      .replace(/[^\p{L}\p{N}._-]+/gu, '-')
+      .replace(/-+/g, '-')
+      .replace(/^[-.]+|[-.]+$/g, '')
+      .slice(0, 100) || 'bukti-transaksi';
+    const path = `${userData.user.id}/${transactionId}/${Date.now()}-${safeName}`;
+    const { error } = await c.storage.from('cash-transaction-receipts').upload(path, file, {
+      cacheControl: '3600',
+      upsert: false,
+      contentType: contentType || file.type || 'application/octet-stream'
+    });
+    if (error) throw error;
+    return path;
+  }
+
+  async function attachCashReceipt(transactionId, file, path, contentType) {
+    const { data, error } = await requireClient().from('cash_transactions')
+      .update({
+        receipt_path: path,
+        receipt_name: file.name,
+        receipt_mime: contentType || file.type,
+        receipt_size: file.size
+      })
+      .eq('id', transactionId).eq('status', 'posted')
+      .is('receipt_path', null).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function removeCashReceipt(path) {
+    if (!path) return;
+    const { error } = await requireClient().storage.from('cash-transaction-receipts').remove([path]);
+    if (error) throw error;
+  }
+
+  async function createCashReceiptSignedUrl(path) {
+    if (!path) throw new Error('Bukti transaksi tidak tersedia.');
+    const { data, error } = await requireClient().storage.from('cash-transaction-receipts').createSignedUrl(path, 300);
+    if (error) throw error;
+    if (!data?.signedUrl) throw new Error('Tautan bukti transaksi tidak berhasil dibuat.');
+    return data.signedUrl;
+  }
+
+  async function loadCashTransactionAudit(transactionId) {
+    const { data, error } = await requireClient().from('cash_transaction_audit')
+      .select('id,transaction_id,action,actor_user_id,before_data,after_data,created_at')
+      .eq('transaction_id', transactionId)
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    return data || [];
+  }
+
   async function migrateLegacyLocalData() {
     const c = requireClient();
     const safeRead = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
@@ -226,9 +391,13 @@
 
   window.KOSPAIBackend = {
     configured, settingsPresent, client, getSessionProfile, loadProfile, signIn, signOut,
+    onAuthStateChange, requestPasswordReset, updateOwnPassword,
     loadEvents, insertEvent, deleteEvent, loadTarawihSchedules, saveTarawihSchedules,
     loadMeetingMinutes, insertMeetingMinute, updateMeetingMinute, setMeetingMinuteStatus,
     deleteMeetingMinute, uploadMeetingMinuteFile, removeMeetingMinuteFile, createMeetingMinuteFileUrl,
+    loadCashTransactions, insertCashTransaction, updateCashTransaction, voidCashTransaction,
+    uploadCashReceipt, attachCashReceipt, removeCashReceipt, createCashReceiptSignedUrl,
+    loadCashTransactionAudit,
     migrateLegacyLocalData
   };
 })();

@@ -43,7 +43,8 @@ GitHub Pages menerbitkan file statis dari branch dan folder yang dipilih. Link d
 - `agenda.html`, `agenda-detail.html` — kalender dan detail agenda.
 - `berlian.html` — 22 slot jadwal imam 10 Februari–3 Maret 2027 dan area E-Sertifikat.
 - `notulensi.html` — modul Notulensi Rapat dengan tambah, edit, pencarian, arsip, dan lampiran privat melalui Supabase Storage (V1.5 tahap pertama).
-- `uang-kas.html`, `dokumentasi.html`, `arsip.html` — halaman modul terpisah yang masih menunggu tahap pengembangan masing-masing.
+- `uang-kas.html` — Buku Kas Divisi V1.6 (pemasukan, pengeluaran, saldo, bukti privat, dan audit), diterapkan setelah migration 004.
+- `dokumentasi.html`, `arsip.html` — halaman modul terpisah yang masih menunggu tahap pengembangan masing-masing.
 - `admin.html` — dashboard ringkas pengurus.
 - `assets/js/` — Supabase client, auth guard, login, navigasi, halaman, dashboard.
 - `assets/images/pondok-al-ihsan.webp` — foto pesantren opsional; salin foto dari versi sebelumnya ke lokasi ini jika ingin menampilkannya pada halaman login.
@@ -76,11 +77,18 @@ Jika migration belum dijalankan, halaman akan menampilkan pesan bahwa tabel/buck
 
 ## Batasan V1.2.3
 - Form tambah agenda dan penyimpanan jadwal imam aktif setelah role admin/editor terbaca dan Supabase terhubung.
-- Notulensi Rapat telah dikembangkan pada V1.5 tahap pertama; penerapan database tetap memerlukan migration 003. Modul Kas, Dokumentasi, dan Arsip masih menunggu tahap pengembangan masing-masing. Upload E-Sertifikat belum termasuk pada tahap ini.
-- Belum ada verifikasi email reset-password UI, manajemen pengguna, atau pendaftaran publik.
+- Notulensi Rapat telah dikembangkan pada V1.5 tahap pertama. Uang Kas Divisi V1.6 sedang disiapkan pada branch feature terpisah dan belum digabungkan ke main. Dokumentasi dan Arsip masih menunggu tahap pengembangan masing-masing. Upload E-Sertifikat belum termasuk pada tahap ini.
+- Pemulihan password melalui email tersedia pada `reset-password.html` menggunakan Supabase Auth PKCE. Fitur ini hanya memulihkan akun Auth yang sudah ada; tidak membuka pendaftaran publik dan tidak mengubah role profil. Konfigurasi Redirect URLs dan panduan pengujian ada di `RESET-PASSWORD-SETUP.md`.
 - Foto pesantren perlu ditempatkan di `assets/images/pondok-al-ihsan.webp` jika ingin digunakan kembali sebagai gambar banner. Paket ini menyediakan layout yang tetap utuh tanpa bergantung pada foto.
 
 
 ## GitHub Pages: pemulihan tampilan tanpa CSS
 
 Jika website hanya menampilkan HTML polos, stylesheet tidak termuat. Pastikan file `assets/css/style.css` benar-benar ada pada root repository dalam folder huruf kecil `assets/css/`, dan seluruh JavaScript tersedia pada `assets/js/`. Pada GitHub Pages project site, file tersebut harus dapat dibuka di `https://USERNAME.github.io/REPOSITORY/assets/css/style.css`. Upload seluruh isi ZIP ke root repository (jangan membuat subfolder `kemenag-ospai-v1.2.3-github/` tambahan). Gunakan Settings → Pages → branch publikasi → `/(root)`. Setelah deployment, lakukan hard refresh `Ctrl+F5`.
+
+
+## Uang Kas Divisi V1.6
+
+Source pengembangan Uang Kas berada pada branch \`feature/uang-kas-v1.6\`. Setelah pemeriksaan source dan uji penerimaan, jalankan \`supabase/migrations/004_cash_management.sql\` SETELAH migration 001, 002, dan 003 sukses. Lalu jalankan \`supabase/diagnostics/check_cash_management.sql\`.
+
+Modul Uang Kas memberikan kewenangan setara kepada seluruh profil pengurus aktif (`admin`, `editor`, `treasurer`) setelah migration 005 dijalankan. Setiap pengurus memakai akun pribadi. Saldo dihitung dari transaksi berstatus `posted`, bukti disimpan privat dalam bucket `cash-transaction-receipts`, pembatalan wajib disertai alasan, dan transaksi tidak dihapus permanen. Rincian pemasangan dan pengujian ada di `DEPLOY-UANG-KAS-V1.6.md`.
