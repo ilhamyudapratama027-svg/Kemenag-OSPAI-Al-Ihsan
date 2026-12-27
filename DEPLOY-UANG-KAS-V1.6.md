@@ -11,7 +11,7 @@ Implementasi dikembangkan pada branch \`feature/uang-kas-v1.6\`, tidak langsung 
 - Pencarian dan filter tanggal, jenis, status.
 - Ekspor transaksi terfilter ke CSV.
 - Riwayat audit otomatis untuk insert, update, dan pembatalan.
-- Semua profil pengurus aktif (`admin`, `editor`, `treasurer`) memiliki kewenangan kas yang setara: melihat, menambah, mengedit, dan membatalkan dengan alasan. Setiap orang tetap menggunakan akun pribadi, bukan kata sandi bersama.
+- Seluruh pengurus menggunakan satu akun login bersama sesuai keputusan organisasi. Akun tersebut harus tetap memiliki profil aktif di `public.profiles` dengan role yang diizinkan (`admin`, `editor`, atau `treasurer`). Hak kas setara berlaku untuk semua role tersebut.
 - Transaksi tidak dapat dihapus permanen. Pembatalan oleh pengurus wajib disertai alasan minimal 8 karakter. Status voided dikecualikan dari saldo dan tetap tersimpan dalam audit.
 - Keanggotaan akses direpresentasikan oleh baris profil yang masih terdaftar di `public.profiles`. Menonaktifkan profil membuat pengguna kehilangan akses aplikasi setelah sesi diperbarui.
 
@@ -19,9 +19,11 @@ Implementasi dikembangkan pada branch \`feature/uang-kas-v1.6\`, tidak langsung 
 
 Migration 004 awalnya membatasi akses kas pada Admin dan Bendahara. Karena semua pengurus aktif perlu memperoleh akses setara, jalankan migration tambahan `supabase/migrations/005_cash_pengurus_access.sql` setelah 004. Migration 005 mengubah policy kas, audit, dan Storage agar berlaku untuk ketiga role profil yang sudah ada (`admin`, `editor`, `treasurer`). Tidak perlu mengubah constraint role pada migration 001.
 
-Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username/password bersama karena identitas pelaku transaksi dan audit akan hilang. Profil di `public.profiles` menjadi daftar akun yang berhak masuk. Pengurus yang tidak lagi aktif harus dinonaktifkan dengan menghapus/menonaktifkan profilnya melalui administrator database, bukan menghapus catatan transaksi.
+Organisasi memilih satu username dan password bersama untuk seluruh pengurus. Konsekuensinya, kolom `actor_user_id` dan `created_by` akan menunjuk akun yang sama, sehingga audit dapat merekam waktu dan perubahan data tetapi tidak dapat membuktikan pengurus mana secara individual yang melakukan tindakan. Batasi penyebaran kredensial kepada pengurus, gunakan password kuat, ganti password ketika kepengurusan berganti atau kredensial diketahui pihak luar, dan jangan simpan password di source code/GitHub. Profil di `public.profiles` tetap menjadi syarat akun dapat memakai aplikasi.
 
 ## File perubahan
+- `supabase/migrations/005_cash_pengurus_access.sql`
+- `supabase/diagnostics/check_cash_pengurus_access.sql`
 - \`uang-kas.html\`
 - \`assets/css/uang-kas.css\`
 - \`assets/js/uang-kas.js\`
@@ -44,8 +46,8 @@ Setiap pengurus tetap memakai akun Auth pribadi. Jangan membagikan satu username
 4. Buka bukti transaksi dari daftar.
 5. Edit transaksi; pastikan riwayat audit bertambah.
 6. Batalkan satu transaksi sebagai salah satu pengurus dengan alasan minimal 8 karakter; saldo harus mengecualikannya dan transaksi tetap tampil saat filter Dibatalkan.
-7. Login menggunakan akun pribadi pengurus lain (role `editor` atau `treasurer`). Pastikan dapat membaca, menambah, mengedit, dan membatalkan transaksi. Pastikan audit mencatat UUID akun yang benar.
-9. Pastikan transaksi tidak memiliki tombol hapus dan bukti terpasang tidak dapat diganti.
+7. Gunakan akun bersama yang telah ditetapkan organisasi. Pastikan akun tersebut dapat membaca, menambah, mengedit, dan membatalkan transaksi. Catat bahwa audit akan menunjukkan UUID akun bersama, bukan identitas individu pengurus.
+8. Pastikan transaksi tidak memiliki tombol hapus dan bukti terpasang tidak dapat diganti.
 
 ## Keamanan dan catatan
 - Database RLS adalah batas keamanan utama; pembatasan tombol pada browser hanya UX.
