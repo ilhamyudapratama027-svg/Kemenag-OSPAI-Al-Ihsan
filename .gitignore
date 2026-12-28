@@ -1,2 +1,11 @@
 ﻿# Supabase CLI temporary files
 /supabase/.temp/
+# Node.js dependencies
+node_modules/
+
+# Local backup
+*.bak
+*.bak.*
+
+# Local patch utility
+/apply-agenda-edit-patch.ps1
