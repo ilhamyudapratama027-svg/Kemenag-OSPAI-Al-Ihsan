@@ -132,10 +132,47 @@
     return data;
   }
 
-  async function deleteEvent(id) {
+// Memperbarui agenda yang sudah tersimpan.
+async function updateEvent(event) {
+  const id = String(event?.id || '').trim();
+  const title = String(event?.title || '').trim();
+  const startDate = String(event?.startDate || '').trim();
+  const endDate = String(event?.endDate || startDate).trim();
+
+  if (!id) throw new Error('ID agenda tidak valid.');
+  if (!title) throw new Error('Nama kegiatan wajib diisi.');
+  if (!startDate || !endDate || endDate < startDate) {
+    throw new Error('Tanggal agenda tidak valid.');
+  }
+
+  const payload = {
+    title,
+    category: event.category || 'Kegiatan',
+    description: event.description || '',
+    start_date: startDate,
+    end_date: endDate,
+    dates: Array.isArray(event.dates) ? event.dates : [],
+    event_time: event.time || null,
+    location: event.location || null,
+    responsible: event.responsible || null,
+    is_published: event.isPublished === undefined
+      ? true
+      : Boolean(event.isPublished)
+  };
+
+  const { data, error } = await requireClient()
+    .from('events')
+    .update(payload)
+    .eq('id', id)
+    .select()
+    .single();
+
+  if (error) throw error;
+  return data;
+}async function deleteEvent(id) {
     const { error } = await requireClient().from('events').delete().eq('id', id);
     if (error) throw error;
-  }
+}
 
   async function loadTarawihSchedules() {
     const { data, error } = await requireClient().from('tarawih_schedules')
@@ -389,15 +426,388 @@
     return { eventsCount, slotsCount };
   }
 
+
+  // Modul Dokumentasi Acara V1.7 — album dan media pada bucket privat terpisah.
+  const DOCUMENTATION_BUCKET = 'event-documentation';
+  const DOCUMENTATION_IMAGE_LIMIT = 15000000;
+  const DOCUMENTATION_VIDEO_LIMIT = 48000000;
+  const DOCUMENTATION_TUS_THRESHOLD = 6 * 1024 * 1024;
+  const documentationSignedUrlCache = new Map();
+
+  const DOCUMENTATION_MIME_EXTENSIONS = Object.freeze({
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'video/mp4': 'mp4',
+    'video/webm': 'webm',
+    'video/quicktime': 'mov'
+  });
+
+  function assertDocumentationId(value, label = 'ID') {
+    const id = String(value || '').trim();
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+      throw new Error(`${label} tidak valid.`);
+    }
+    return id;
+  }
+
+  function validateDocumentationAlbum(record) {
+    const title = String(record?.title || '').trim();
+    const category = String(record?.category || 'Kegiatan').trim();
+    const eventDate = String(record?.event_date || '').trim();
+    const location = String(record?.location || '').trim();
+    const description = String(record?.description || '').trim();
+    if (title.length < 3 || title.length > 160) throw new Error('Judul album harus berisi 3–160 karakter.');
+    if (category.length < 1 || category.length > 80) throw new Error('Kategori harus berisi 1–80 karakter.');
+    const dateParts = /^\d{4}-\d{2}-\d{2}$/.test(eventDate) ? eventDate.split('-').map(Number) : null;
+    const parsedDate = dateParts ? new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2])) : null;
+    if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate.getUTCFullYear() !== dateParts[0] || parsedDate.getUTCMonth() + 1 !== dateParts[1] || parsedDate.getUTCDate() !== dateParts[2]) {
+      throw new Error('Tanggal kegiatan wajib diisi dengan format yang benar.');
+    }
+    if (location.length > 200) throw new Error('Lokasi maksimal 200 karakter.');
+    if (description.length > 3000) throw new Error('Deskripsi maksimal 3.000 karakter.');
+    return {
+      title, category, event_date: eventDate,
+      location: location || null,
+      description,
+      event_id: record?.event_id ? String(record.event_id).trim() : null
+    };
+  }
+
+  async function loadDocumentationAlbums(options = {}) {
+    const c = requireClient();
+    let query = c.from('event_documentation_albums')
+      .select('id,event_id,title,category,event_date,location,description,status,created_by,created_at,updated_at')
+      .order('event_date', { ascending: false })
+      .order('created_at', { ascending: false });
+    if (options.includeArchived === false) query = query.eq('status', 'active');
+    const { data: albums, error } = await query;
+    if (error) throw error;
+    const rows = albums || [];
+    if (!rows.length) return [];
+
+    const ids = rows.map(row => row.id);
+    const { data: media, error: mediaError } = await c.from('event_documentation_media')
+      .select('id,album_id,media_type,storage_path,original_name,mime_type,file_size,caption,is_cover,sort_order,created_by,created_at')
+      .in('album_id', ids)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+    if (mediaError) throw mediaError;
+
+    const grouped = new Map(ids.map(id => [id, []]));
+    (media || []).forEach(item => grouped.get(item.album_id)?.push(item));
+    return rows.map(album => {
+      const albumMedia = grouped.get(album.id) || [];
+      return {
+        ...album,
+        media: albumMedia,
+        media_count: albumMedia.length,
+        image_count: albumMedia.filter(item => item.media_type === 'image').length,
+        video_count: albumMedia.filter(item => item.media_type === 'video').length,
+        cover: albumMedia.find(item => item.is_cover) || albumMedia.find(item => item.media_type === 'image') || null
+      };
+    });
+  }
+
+  async function loadDocumentationMedia(albumId) {
+    const id = assertDocumentationId(albumId, 'Album');
+    const { data, error } = await requireClient().from('event_documentation_media')
+      .select('id,album_id,media_type,storage_path,original_name,mime_type,file_size,caption,is_cover,sort_order,created_by,created_at')
+      .eq('album_id', id)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+    if (error) throw error;
+    return data || [];
+  }
+
+  async function createDocumentationAlbum(record) {
+    const payload = validateDocumentationAlbum(record);
+    const { data, error } = await requireClient().from('event_documentation_albums')
+      .insert(payload).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function updateDocumentationAlbum(albumId, record) {
+    const id = assertDocumentationId(albumId, 'Album');
+    const payload = validateDocumentationAlbum(record);
+    const { data, error } = await requireClient().from('event_documentation_albums')
+      .update(payload).eq('id', id).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function setDocumentationAlbumStatus(albumId, status) {
+    const id = assertDocumentationId(albumId, 'Album');
+    if (!['active', 'archived'].includes(status)) throw new Error('Status album tidak valid.');
+    const { data, error } = await requireClient().from('event_documentation_albums')
+      .update({ status }).eq('id', id).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function createDocumentationMediaUrl(storagePath) {
+    const path = String(storagePath || '').trim();
+    if (!path) throw new Error('Lokasi media tidak tersedia.');
+    const cached = documentationSignedUrlCache.get(path);
+    if (cached && cached.expiresAt > Date.now()) return cached.url;
+    const { data, error } = await requireClient().storage.from(DOCUMENTATION_BUCKET)
+      .createSignedUrl(path, 300);
+    if (error) throw error;
+    if (!data?.signedUrl) throw new Error('Tautan media sementara gagal dibuat.');
+    documentationSignedUrlCache.set(path, { url: data.signedUrl, expiresAt: Date.now() + 240000 });
+    return data.signedUrl;
+  }
+
+  function validateDocumentationFile(file) {
+    if (!(file instanceof File)) throw new Error('Berkas dokumentasi tidak valid.');
+    const mime = String(file.type || '').toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(DOCUMENTATION_MIME_EXTENSIONS, mime)) {
+      throw new Error('Format tidak didukung. Gunakan JPG, PNG, WEBP, MP4, WEBM, atau MOV.');
+    }
+    const image = mime.startsWith('image/');
+    const limit = image ? DOCUMENTATION_IMAGE_LIMIT : DOCUMENTATION_VIDEO_LIMIT;
+    if (!Number.isFinite(file.size) || file.size < 1 || file.size > limit) {
+      const max = image ? '15 MB' : '48 MB';
+      throw new Error(`Ukuran ${image ? 'foto' : 'video'} maksimal ${max}: ${file.name || 'berkas'}.`);
+    }
+    return { mime, mediaType: image ? 'image' : 'video', extension: DOCUMENTATION_MIME_EXTENSIONS[mime] };
+  }
+
+  async function uploadDocumentationObjectStandardWithProgress(c, file, initialPath, mime, onProgress) {
+    const cfg = window.KEMENAG_SUPABASE_CONFIG || {};
+    const projectUrl = String(cfg.url || '').replace(/\/+$/, '');
+    if (!projectUrl || !cfg.publishableKey) {
+      throw new Error('URL atau publishable key Supabase belum tersedia untuk upload foto.');
+    }
+
+    const { data: sessionData, error: sessionError } = await c.auth.getSession();
+    if (sessionError) throw sessionError;
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) throw new Error('Sesi login tidak tersedia. Silakan login kembali.');
+
+    // Supabase Storage standard upload memakai endpoint object yang sama dengan SDK,
+    // tetapi XMLHttpRequest menyediakan progress byte untuk berkas kecil.
+    const encodedPath = initialPath.split('/').map(encodeURIComponent).join('/');
+    const endpoint = `${projectUrl}/storage/v1/object/${encodeURIComponent(DOCUMENTATION_BUCKET)}/${encodedPath}`;
+
+    await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', endpoint, true);
+      xhr.timeout = 180000;
+      xhr.setRequestHeader('authorization', `Bearer ${accessToken}`);
+      xhr.setRequestHeader('apikey', cfg.publishableKey);
+      xhr.setRequestHeader('content-type', mime);
+      xhr.setRequestHeader('cache-control', '3600');
+      xhr.setRequestHeader('x-upsert', 'false');
+
+      xhr.upload.addEventListener('progress', event => {
+        if (event.lengthComputable && typeof onProgress === 'function') {
+          onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)));
+        }
+      });
+
+      xhr.addEventListener('load', () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          if (typeof onProgress === 'function') onProgress(100);
+          resolve();
+          return;
+        }
+        let detail = `Storage menolak unggahan (HTTP ${xhr.status}).`;
+        try {
+          const body = JSON.parse(xhr.responseText || '{}');
+          detail = body.message || body.error || body.error_description || detail;
+        } catch { /* gunakan pesan HTTP jika respons bukan JSON */ }
+        reject(new Error(detail));
+      });
+      xhr.addEventListener('error', () => reject(new Error('Koneksi terputus saat mengunggah. Periksa jaringan lalu coba kembali.')));
+      xhr.addEventListener('timeout', () => reject(new Error('Unggahan melewati batas waktu 3 menit. Coba jaringan yang lebih stabil atau perkecil foto.')));
+      xhr.addEventListener('abort', () => reject(new Error('Unggahan dibatalkan.')));
+      xhr.send(file);
+    });
+    return initialPath;
+  }
+
+  async function uploadDocumentationObject(c, file, initialPath, mime, onProgress) {
+    if (file.size <= DOCUMENTATION_TUS_THRESHOLD) {
+      return uploadDocumentationObjectStandardWithProgress(c, file, initialPath, mime, onProgress);
+    }
+
+    if (!window.tus?.Upload) {
+      throw new Error('Komponen upload resumable belum termuat. Muat ulang halaman dan coba kembali.');
+    }
+    const cfg = window.KEMENAG_SUPABASE_CONFIG || {};
+    const projectUrl = String(cfg.url || '').replace(/\/+$/, '');
+    if (!projectUrl || !cfg.publishableKey) throw new Error('URL atau publishable key Supabase belum tersedia untuk upload video.');
+    const projectHost = new URL(projectUrl).hostname;
+    const projectRef = projectHost.endsWith('.supabase.co') ? projectHost.slice(0, -'.supabase.co'.length) : '';
+    const tusEndpoint = projectRef
+      ? `https://${projectRef}.storage.supabase.co/storage/v1/upload/resumable`
+      : `${projectUrl}/storage/v1/upload/resumable`;
+    const { data: sessionData, error: sessionError } = await c.auth.getSession();
+    if (sessionError) throw sessionError;
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) throw new Error('Sesi login tidak tersedia. Silakan login kembali.');
+
+    let objectPath = initialPath;
+    await new Promise((resolve, reject) => {
+      const upload = new window.tus.Upload(file, {
+        endpoint: tusEndpoint,
+        headers: { authorization: `Bearer ${accessToken}`, apikey: cfg.publishableKey, 'x-upsert': 'false' },
+        uploadDataDuringCreation: true,
+        metadata: {
+          bucketName: DOCUMENTATION_BUCKET,
+          objectName: initialPath,
+          contentType: mime,
+          cacheControl: '3600'
+        },
+        chunkSize: 6 * 1024 * 1024,
+        retryDelays: [0, 3000, 5000, 10000, 20000],
+        removeFingerprintOnSuccess: true,
+        onError: reject,
+        onProgress: (uploaded, total) => {
+          if (typeof onProgress === 'function') onProgress(total ? Math.round((uploaded / total) * 100) : 0);
+        },
+        onSuccess: resolve
+      });
+
+      upload.findPreviousUploads().then(previous => {
+        const resumable = (previous || []).find(item =>
+          item?.metadata?.bucketName === DOCUMENTATION_BUCKET &&
+          String(item?.metadata?.objectName || '').startsWith(`${initialPath.split('/')[0]}/${initialPath.split('/')[1]}/`)
+        );
+        if (resumable) {
+          objectPath = resumable.metadata.objectName;
+          upload.resumeFromPreviousUpload(resumable);
+        }
+        upload.start();
+      }).catch(reject);
+    });
+    return objectPath;
+  }
+
+  async function uploadDocumentationMedia(albumId, file, options = {}) {
+    const id = assertDocumentationId(albumId, 'Album');
+    const { mime, mediaType, extension } = validateDocumentationFile(file);
+    const c = requireClient();
+    const { data: userData, error: userError } = await c.auth.getUser();
+    if (userError) throw userError;
+    const userId = userData?.user?.id;
+    if (!userId) throw new Error('Sesi login tidak ditemukan. Silakan login kembali.');
+
+    const albumResult = await c.from('event_documentation_albums')
+      .select('id,status').eq('id', id).single();
+    if (albumResult.error) throw albumResult.error;
+    if (albumResult.data.status !== 'active') throw new Error('Album sudah diarsipkan dan tidak menerima unggahan baru.');
+
+    const objectName = `${crypto.randomUUID()}.${extension}`;
+    const initialPath = `${userId}/${id}/${objectName}`;
+    if (typeof options.onStage === 'function') options.onStage('uploading');
+    const storagePath = await uploadDocumentationObject(c, file, initialPath, mime, options.onProgress);
+    if (typeof options.onStage === 'function') options.onStage('saving');
+    const originalName = String(file.name || `dokumentasi.${extension}`).normalize('NFKC').slice(0, 255);
+    const caption = String(options.caption || '').trim().slice(0, 1000);
+    const insert = await c.from('event_documentation_media').insert({
+      album_id: id,
+      media_type: mediaType,
+      storage_path: storagePath,
+      original_name: originalName,
+      mime_type: mime,
+      file_size: file.size,
+      caption,
+      is_cover: false,
+      sort_order: Number.isInteger(options.sortOrder) ? Math.max(0, Math.min(100000, options.sortOrder)) : 0
+    }).select().single();
+
+    if (insert.error) {
+      const rollback = await c.storage.from(DOCUMENTATION_BUCKET).remove([storagePath]);
+      if (rollback.error) {
+        throw new Error(`Metadata gagal disimpan dan file belum berhasil dibersihkan dari Storage: ${insert.error.message}; ${rollback.error.message}`);
+      }
+      throw insert.error;
+    }
+    if (typeof options.onStage === 'function') options.onStage('complete');
+    return insert.data;
+  }
+
+  async function updateDocumentationMedia(mediaId, changes = {}) {
+    const id = assertDocumentationId(mediaId, 'Media');
+    const payload = {};
+    if (Object.prototype.hasOwnProperty.call(changes, 'caption')) {
+      payload.caption = String(changes.caption || '').trim().slice(0, 1000);
+    }
+    if (Object.prototype.hasOwnProperty.call(changes, 'sort_order')) {
+      const order = Number(changes.sort_order);
+      if (!Number.isInteger(order) || order < 0 || order > 100000) throw new Error('Urutan media tidak valid.');
+      payload.sort_order = order;
+    }
+    if (Object.prototype.hasOwnProperty.call(changes, 'is_cover')) {
+      const { data: current, error: currentError } = await requireClient().from('event_documentation_media')
+        .select('id,album_id,media_type').eq('id', id).single();
+      if (currentError) throw currentError;
+      if (changes.is_cover && current.media_type !== 'image') throw new Error('Sampul album harus berupa foto.');
+      if (changes.is_cover) {
+        const { error: clearError } = await requireClient().from('event_documentation_media')
+          .update({ is_cover: false }).eq('album_id', current.album_id).neq('id', id).eq('is_cover', true);
+        if (clearError) throw clearError;
+      }
+      payload.is_cover = Boolean(changes.is_cover);
+    }
+    if (!Object.keys(payload).length) throw new Error('Tidak ada perubahan media untuk disimpan.');
+    const { data, error } = await requireClient().from('event_documentation_media')
+      .update(payload).eq('id', id).select().single();
+    if (error) throw error;
+    return data;
+  }
+
+  async function deleteDocumentationMedia(mediaId) {
+    const id = assertDocumentationId(mediaId, 'Media');
+    const c = requireClient();
+    const { data: media, error: readError } = await c.from('event_documentation_media')
+      .select('id,storage_path').eq('id', id).single();
+    if (readError) throw readError;
+    const { error: storageError } = await c.storage.from(DOCUMENTATION_BUCKET).remove([media.storage_path]);
+    if (storageError) throw new Error(`File belum dapat dihapus dari Storage: ${storageError.message}`);
+    documentationSignedUrlCache.delete(media.storage_path);
+    const { error: rowError } = await c.from('event_documentation_media').delete().eq('id', id);
+    if (rowError) throw new Error(`File Storage sudah dihapus, tetapi metadata belum terhapus. Ulangi penghapusan metadata atau hubungi administrator: ${rowError.message}`);
+    return { id };
+  }
+
+  async function deleteDocumentationAlbum(albumId) {
+    const id = assertDocumentationId(albumId, 'Album');
+    const c = requireClient();
+    const { data: media, error: readError } = await c.from('event_documentation_media')
+      .select('id,storage_path').eq('album_id', id);
+    if (readError) throw readError;
+    const paths = (media || []).map(item => item.storage_path).filter(Boolean);
+    for (let i = 0; i < paths.length; i += 100) {
+      const batch = paths.slice(i, i + 100);
+      const { error } = await c.storage.from(DOCUMENTATION_BUCKET).remove(batch);
+      if (error) throw new Error(`Penghapusan album dihentikan karena file Storage gagal dihapus: ${error.message}`);
+    }
+    paths.forEach(path => documentationSignedUrlCache.delete(path));
+    if (media?.length) {
+      const { error: mediaError } = await c.from('event_documentation_media').delete().eq('album_id', id);
+      if (mediaError) throw new Error(`File Storage sudah dibersihkan, tetapi metadata media belum seluruhnya terhapus: ${mediaError.message}`);
+    }
+    const { error: albumError } = await c.from('event_documentation_albums').delete().eq('id', id);
+    if (albumError) throw albumError;
+    return { id, deletedMedia: media?.length || 0 };
+  }
+
   window.KOSPAIBackend = {
     configured, settingsPresent, client, getSessionProfile, loadProfile, signIn, signOut,
     onAuthStateChange, requestPasswordReset, updateOwnPassword,
-    loadEvents, insertEvent, deleteEvent, loadTarawihSchedules, saveTarawihSchedules,
+    loadEvents, insertEvent, updateEvent, deleteEvent, loadTarawihSchedules, saveTarawihSchedules,
     loadMeetingMinutes, insertMeetingMinute, updateMeetingMinute, setMeetingMinuteStatus,
     deleteMeetingMinute, uploadMeetingMinuteFile, removeMeetingMinuteFile, createMeetingMinuteFileUrl,
     loadCashTransactions, insertCashTransaction, updateCashTransaction, voidCashTransaction,
     uploadCashReceipt, attachCashReceipt, removeCashReceipt, createCashReceiptSignedUrl,
     loadCashTransactionAudit,
+    loadDocumentationAlbums, loadDocumentationMedia, createDocumentationAlbum, updateDocumentationAlbum,
+    setDocumentationAlbumStatus, createDocumentationMediaUrl, uploadDocumentationMedia,
+    updateDocumentationMedia, deleteDocumentationMedia, deleteDocumentationAlbum,
     migrateLegacyLocalData
   };
 })();
