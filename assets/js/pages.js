@@ -385,6 +385,9 @@
       }
 
       const isEditing=Boolean(editingEvent);
+      const sameDateRange = isEditing &&
+  String(editingEvent.startDate || '') === sd &&
+  String(editingEvent.endDate || editingEvent.startDate || '') === ed;
 
       const record={
         id:isEditing
@@ -396,6 +399,9 @@
         description:String(fd.get('description')||''),
         startDate:sd,
         endDate:ed,
+        dates: sameDateRange && Array.isArray(editingEvent.dates)
+  ? editingEvent.dates
+  : [],
         time:String(fd.get('time')||''),
         location:String(fd.get('location')||''),
         responsible:String(fd.get('responsible')||'')
