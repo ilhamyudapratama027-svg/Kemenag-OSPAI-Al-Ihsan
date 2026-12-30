@@ -1,4 +1,4 @@
-﻿begin;
+begin;
 
 drop policy if exists "Agenda bawaan tidak dapat dihapus"
 on public.events;
