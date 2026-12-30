@@ -11,3 +11,45 @@
 @media(max-width:420px){.quick-grid{grid-template-columns:1fr}.calendar-card,.selected-panel{padding:13px}.day{min-height:38px}.weekday{font-size:8px}.dialog form{padding:18px}.agenda-title-row{align-items:flex-start;flex-direction:column}.calendar-controls>*{flex:1 1 100%}.event-actions{justify-content:space-between}.schedule-actions .button{flex:1 1 125px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important}}
 @media print{.topbar,.site-header,.page-hero,.schedule-actions,.site-footer,.toast{display:none!important}.page-content{padding:0}.container{width:100%}.imam-input{border:0;padding:0}}
+
+/* =========================================================
+   KEMENAG OSPAI - AGENDA EDIT BUTTON
+   ========================================================= */
+
+.event-actions .edit-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--g700);
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+.event-actions .edit-link:hover {
+  color: var(--g950);
+  background: var(--g100);
+}
+
+.event-actions .edit-link:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+
+.event-actions .edit-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Menjaga tampilan tombol Hapus tetap merah */
+.event-actions .danger-link {
+  color: #a24c42;
+}

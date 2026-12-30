@@ -106,18 +106,51 @@
   }
 
   async function loadEvents() {
-    const { data, error } = await requireClient().from('events')
+    const { data, error } = await requireClient()
+      .from('events')
       .select('id,title,category,description,start_date,end_date,dates,event_time,location,responsible,is_published,created_at')
       .order('start_date', { ascending: true });
+
     if (error) throw error;
-    return (data || []).map(row => ({
-      id: row.id, title: row.title, category: row.category || 'Kegiatan', description: row.description || '',
-      startDate: row.start_date, endDate: row.end_date || row.start_date,
-      dates: Array.isArray(row.dates) && row.dates.length ? row.dates : undefined,
-      time: row.event_time || '', location: row.location || '', responsible: row.responsible || '',
-      isPublished: row.is_published,
-      fixed: ['haul','nisfu-syaban','milad-isra-miraj','berlian','ziarah-kubro','istighosah'].includes(row.id)
-    }));
+
+    return (data || []).map(row => {
+
+      // Agenda bawaan yang dilindungi.
+      const fixed = [
+        'haul',
+        'nisfu-syaban',
+        'milad-isra-miraj',
+        'berlian',
+        'ziarah-kubro',
+        'istighosah'
+      ].includes(row.id);
+
+// Seluruh agenda dapat diedit oleh Admin dan Editor.
+const editable = true;
+
+// Agenda bawaan tetap dilindungi dari penghapusan.
+const deletable = !fixed;
+
+      return {
+        id: row.id,
+        title: row.title,
+        category: row.category || 'Kegiatan',
+        description: row.description || '',
+        startDate: row.start_date,
+        endDate: row.end_date || row.start_date,
+        dates: Array.isArray(row.dates) && row.dates.length
+          ? row.dates
+          : undefined,
+        time: row.event_time || '',
+        location: row.location || '',
+        responsible: row.responsible || '',
+        isPublished: row.is_published,
+
+        fixed,
+        editable,
+        deletable
+      };
+    });
   }
 
   async function insertEvent(event) {
