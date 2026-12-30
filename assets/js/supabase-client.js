@@ -202,10 +202,42 @@ async function updateEvent(event) {
 
   if (error) throw error;
   return data;
-}async function deleteEvent(id) {
-    const { error } = await requireClient().from('events').delete().eq('id', id);
-    if (error) throw error;
 }
+
+  async function deleteEvent(id) {
+    const eventId = String(id ?? '').trim();
+
+    if (!eventId) {
+      throw new Error('ID agenda tidak valid.');
+    }
+
+    // Agenda bawaan tidak boleh dihapus.
+    const protectedEventIds = new Set([
+      'haul',
+      'nisfu-syaban',
+      'milad-isra-miraj',
+      'berlian',
+      'ziarah-kubro',
+      'istighosah'
+    ]);
+
+    if (protectedEventIds.has(eventId.toLowerCase())) {
+      throw new Error('Agenda bawaan tidak dapat dihapus.');
+    }
+
+    const { data, error } = await requireClient()
+      .from('events')
+      .delete()
+      .eq('id', eventId)
+      .select('id')
+      .maybeSingle();
+
+    if (error) throw error;
+
+    if (!data) {
+      throw new Error('Agenda tidak dapat dihapus atau tidak ditemukan.');
+    }
+  }
 
   async function loadTarawihSchedules() {
     const { data, error } = await requireClient().from('tarawih_schedules')
