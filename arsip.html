@@ -1,16 +1,146 @@
-﻿<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Penyimpanan dokumen administrasi, program kerja, laporan, dan berkas penting."><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#123f32"><title>Arsip Organisasi | Kemenag OSPAI</title>
-<link rel="stylesheet" href="./assets/css/style.css">
-  <link rel="stylesheet" href="./assets/css/responsive-refinement.css"><script src="./assets/vendor/supabase.js"></script>
-<script src="./assets/js/supabase-config.js"></script><script src="./assets/js/supabase-client.js"></script>
-<script src="./assets/js/auth-guard.js" defer></script><script src="./assets/js/site-nav.js" defer></script>  <link rel="icon" type="image/png" href="./assets/images/logo-kemenag-ospai.png">
-</head><body data-protected="true"><a class="skip-link" href="#main-content">Lewati ke konten utama</a><div class="topbar"><div class="container topbar-inner"><span>Organisasi Santri Pondok Pesantren Al-Ihsan</span><span><i class="live-dot"></i> Pusat Informasi Kementerian Keagamaan</span></div></div>
-<header class="site-header"><div class="container header-inner">
-<a class="brand" href="home.html"><span class="brand-mark">K<span>+</span></span><span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span></a>
-<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Buka navigasi"><span></span><span></span><span></span></button>
-<nav class="main-nav" id="main-navigation" aria-label="Navigasi utama">
-<a class="nav-link " href="home.html">Beranda</a>
-<div class="nav-group"><button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="profil-submenu">Profil <span>âŒ„</span></button><div class="dropdown-menu" id="profil-submenu"><a href="profil.html">Profil Divisi</a><a href="sejarah.html">Sejarah</a><a href="visi-misi.html">Visi dan Misi</a><a href="anggota.html">Anggota Divisi</a></div></div>
-<div class="nav-group"><button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="agenda-nav-submenu">Agenda Kegiatan <span>âŒ„</span></button><div class="dropdown-menu agenda-dropdown" id="agenda-nav-submenu"><a href="agenda.html">Kalender dan seluruh agenda</a><a href="agenda-detail.html?id=haul">Haul</a><a href="agenda-detail.html?id=nisfu-syaban">Nisfu Syaban</a><a href="agenda-detail.html?id=milad-isra-miraj">Malam Puncak Milad dan Isra Mi'raj</a><a href="berlian.html">BERLIAN</a><a href="agenda-detail.html?id=ziarah-kubro">Ziarah Kubro</a><a href="agenda-detail.html?id=istighosah">Istighosah</a></div></div>
-<a class="nav-link " href="notulensi.html">Notulensi</a><a class="nav-link " href="uang-kas.html">Uang Kas</a><a class="nav-link " href="dokumentasi.html">Dokumentasi</a><a class="nav-link active" href="arsip.html">Arsip</a>
-<a class="nav-admin" href="admin.html">Dashboard Admin â†—</a><button class="nav-logout" type="button" data-logout>Keluar</button></nav></div></header><main id="main-content"><section class="page-hero"><div class="container"><span class="kicker light">PUSAT DOKUMEN</span><h1>Arsip <em>Organisasi.</em></h1><p>Penyimpanan dokumen administrasi, program kerja, laporan, dan berkas penting.</p></div></section><section class="page-content"><div class="container"><article class="content-card"><div class="notice"><strong>Modul sedang disiapkan.</strong><p>Arsip akan membedakan dokumen publik dan dokumen internal. File internal memerlukan autentikasi dan akses terbatas.</p></div></article></div></section></main><footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="home.html"><span class="brand-mark">K<span>+</span></span><span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span></a><p>Pusat informasi dan administrasi Divisi Kementerian Keagamaan OSPAI.</p><a href="#top" class="back-top">Kembali ke atas â†‘</a></div><div class="container footer-bottom">Â© <span data-current-year>2026</span> Kemenag OSPAI Al-Ihsan</div></footer><div class="toast" id="site-toast" role="status" aria-live="polite"></div></body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Pusat penyimpanan dokumen administrasi, program kerja, laporan, dan berkas penting Kemenag OSPAI.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#123f32">
+  <title>Arsip Organisasi | Kemenag OSPAI</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
+  <link rel="stylesheet" href="./assets/css/responsive-refinement.css">
+  <link rel="stylesheet" href="./assets/css/arsip.css">
+  <link rel="icon" type="image/png" href="./assets/images/logo-kemenag-ospai.png">
+  <script src="./assets/vendor/supabase.js"></script>
+  <script src="./assets/js/supabase-config.js"></script>
+  <script src="./assets/js/supabase-client.js"></script>
+  <script src="./assets/js/auth-guard.js" defer></script>
+  <script src="./assets/js/site-nav.js" defer></script>
+  <script src="./assets/js/arsip.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <span>Organisasi Santri Pondok Pesantren Al-Ihsan</span>
+      <span><i class="live-dot"></i> Pusat Informasi Kementerian Keagamaan</span>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="home.html">
+        <span class="brand-mark">K<span>+</span></span>
+        <span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Buka navigasi"><span></span><span></span><span></span></button>
+      <nav class="main-nav" id="main-navigation" aria-label="Navigasi utama">
+        <a class="nav-link" href="home.html">Beranda</a>
+        <div class="nav-group">
+          <button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="profil-submenu">Profil <span>⌄</span></button>
+          <div class="dropdown-menu" id="profil-submenu">
+            <a href="profil.html">Profil Divisi</a><a href="sejarah.html">Sejarah</a><a href="visi-misi.html">Visi dan Misi</a><a href="anggota.html">Anggota Divisi</a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="agenda-nav-submenu">Agenda Kegiatan <span>⌄</span></button>
+          <div class="dropdown-menu agenda-dropdown" id="agenda-nav-submenu">
+            <a href="agenda.html">Kalender dan seluruh agenda</a>
+            <a href="agenda-detail.html?id=haul">Haul</a>
+            <a href="agenda-detail.html?id=nisfu-syaban">Nisfu Syaban</a>
+            <a href="agenda-detail.html?id=milad-isra-miraj">Malam Puncak Milad dan Isra Mi'raj</a>
+            <a href="berlian.html">BERLIAN</a>
+            <a href="agenda-detail.html?id=ziarah-kubro">Ziarah Kubro</a>
+            <a href="agenda-detail.html?id=istighosah">Istighosah</a>
+          </div>
+        </div>
+        <a class="nav-link" href="notulensi.html">Notulensi</a>
+        <a class="nav-link" href="uang-kas.html">Uang Kas</a>
+        <a class="nav-link" href="dokumentasi.html">Dokumentasi</a>
+        <a class="nav-link active" href="arsip.html">Arsip</a>
+        <a class="nav-admin" id="archive-login-link" href="index.html">Login Pengurus</a>
+        <a class="nav-admin" href="admin.html">Dashboard Admin ↗</a>
+        <button class="nav-logout" id="archive-logout-button" type="button" data-logout hidden>Keluar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="archive-page">
+    <section class="page-hero">
+      <div class="container">
+        <span class="kicker light">PUSAT DOKUMEN</span>
+        <h1>Arsip <em>Organisasi.</em></h1>
+        <p>Penyimpanan dokumen administrasi, program kerja, laporan, dan berkas penting Kemenag OSPAI.</p>
+      </div>
+    </section>
+
+    <section class="page-content archive-content">
+      <div class="container">
+        <div class="archive-intro">
+          <div>
+            <span class="archive-eyebrow">PENGELOLAAN DOKUMEN</span>
+            <h2>Seluruh dokumen dalam satu tempat.</h2>
+            <p>Temukan, baca, dan unduh dokumen organisasi. Dokumen publik dapat dibaca pengunjung, sedangkan dokumen internal memerlukan login pengurus.</p>
+          </div>
+          <button class="archive-primary-button" id="archive-add-button" type="button" hidden>＋ Unggah Dokumen</button>
+        </div>
+
+        <div class="archive-feedback" id="archive-feedback" role="status" aria-live="polite">Menghubungkan ke penyimpanan arsip...</div>
+
+        <div class="archive-stats" aria-label="Ringkasan arsip">
+          <article class="archive-stat-card"><span class="archive-stat-icon">▤</span><div><strong id="archive-total-count">0</strong><span>Total dokumen</span></div></article>
+          <article class="archive-stat-card"><span class="archive-stat-icon">◎</span><div><strong id="archive-public-count">0</strong><span>Dokumen publik</span></div></article>
+          <article class="archive-stat-card"><span class="archive-stat-icon">▣</span><div><strong id="archive-internal-count">0</strong><span>Dokumen internal</span></div></article>
+        </div>
+
+        <section class="archive-panel" aria-labelledby="archive-list-heading">
+          <div class="archive-panel-heading">
+            <div><span class="archive-eyebrow">PUSAT PENYIMPANAN</span><h2 id="archive-list-heading">Daftar Dokumen</h2></div>
+            <span class="archive-result-count" id="archive-result-count">0 dokumen</span>
+          </div>
+          <div class="archive-filters">
+            <label class="archive-search"><span class="sr-only">Cari dokumen</span><span aria-hidden="true">⌕</span><input id="archive-search" type="search" placeholder="Cari nama atau judul dokumen..."></label>
+            <label><span class="sr-only">Filter kategori</span><select id="archive-category-filter"><option value="all">Semua kategori</option><option value="administrasi">Administrasi</option><option value="program_kerja">Program Kerja</option><option value="laporan">Laporan</option><option value="surat">Surat</option><option value="lainnya">Lainnya</option></select></label>
+            <label><span class="sr-only">Filter akses</span><select id="archive-visibility-filter"><option value="all">Semua akses</option><option value="public">Publik</option><option value="internal">Internal</option></select></label>
+          </div>
+          <div class="archive-document-list" id="archive-document-list">
+            <div class="archive-empty-state"><span class="archive-empty-icon">▱</span><strong>Memuat dokumen...</strong><p>Daftar arsip sedang disiapkan.</p></div>
+          </div>
+        </section>
+
+        <p class="archive-security-note"><span aria-hidden="true">◆</span> Dokumen internal hanya dapat dibuka menggunakan login bersama Kemenag OSPAI. Jangan membagikan password kepada pihak di luar organisasi.</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="archive-dialog" id="archive-form-dialog" aria-labelledby="archive-form-title">
+    <form id="archive-form" method="dialog" class="archive-dialog-form">
+      <div class="archive-dialog-heading"><div><span class="archive-eyebrow">FORMULIR ARSIP</span><h2 id="archive-form-title">Unggah Dokumen</h2></div><button class="archive-icon-button" type="button" data-close-form aria-label="Tutup">×</button></div>
+      <label>Judul dokumen<input id="archive-title" name="title" type="text" maxlength="180" required placeholder="Contoh: Program Kerja Kemenag 2027"></label>
+      <div class="archive-form-grid">
+        <label>Kategori<select id="archive-category" name="category" required><option value="administrasi">Administrasi</option><option value="program_kerja">Program Kerja</option><option value="laporan">Laporan</option><option value="surat">Surat</option><option value="lainnya">Lainnya</option></select></label>
+        <label>Jenis akses<select id="archive-visibility" name="visibility" required><option value="internal">Internal pengurus</option><option value="public">Publik</option></select></label>
+      </div>
+      <label>Tanggal dokumen<input id="archive-document-date" name="document_date" type="date"></label>
+      <label>Keterangan<textarea id="archive-description" name="description" rows="3" maxlength="2000" placeholder="Tambahkan keterangan singkat mengenai dokumen..."></textarea></label>
+      <label id="archive-file-field">Pilih file<input id="archive-file" name="file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png"><small>PDF, Word, Excel, PowerPoint, JPG, atau PNG. Maksimal 20 MiB.</small></label>
+      <p class="archive-form-error" id="archive-form-error" role="alert" hidden></p>
+      <div class="archive-dialog-actions"><button class="archive-secondary-button" type="button" data-close-form>Batal</button><button class="archive-primary-button" id="archive-save-button" type="submit">Simpan Dokumen</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="archive-dialog archive-preview-dialog" id="archive-preview-dialog" aria-labelledby="archive-preview-title">
+    <div class="archive-preview-shell"><div class="archive-dialog-heading"><div><span class="archive-eyebrow">PRATINJAU DOKUMEN</span><h2 id="archive-preview-title">Dokumen</h2></div><button class="archive-icon-button" type="button" data-close-preview aria-label="Tutup">×</button></div><div class="archive-preview-content" id="archive-preview-content"></div><div class="archive-dialog-actions"><button class="archive-secondary-button" type="button" data-close-preview>Tutup</button><a class="archive-primary-button" id="archive-preview-download" href="#" target="_blank" rel="noopener">Unduh Dokumen</a></div></div>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <a class="brand footer-brand" href="home.html"><span class="brand-mark">K<span>+</span></span><span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span></a>
+      <p>Pusat informasi dan administrasi Divisi Kementerian Keagamaan OSPAI.</p>
+      <a href="#main-content" class="back-top">Kembali ke atas ↑</a>
+    </div>
+    <div class="container footer-bottom">© <span data-current-year>2026</span> Kemenag OSPAI Al-Ihsan</div>
+  </footer>
+  <div class="toast" id="site-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
