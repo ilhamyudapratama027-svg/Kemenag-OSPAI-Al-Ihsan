@@ -541,7 +541,6 @@
     el.dialog.addEventListener('close', () => {
       releasePreviewObjectUrl();
       el.save.disabled = false;
-      state.busy = false;
     });
     document.querySelectorAll('[data-current-year]').forEach(node => {
       node.textContent = String(new Date().getFullYear());
