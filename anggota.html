@@ -1,16 +1,182 @@
-﻿<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Anggota Divisi Kementerian Keagamaan OSPAI."><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#123f32"><title>Anggota Divisi | Kemenag OSPAI</title>
-<link rel="stylesheet" href="./assets/css/style.css">
-  <link rel="stylesheet" href="./assets/css/responsive-refinement.css"><script src="./assets/vendor/supabase.js"></script>
-<script src="./assets/js/supabase-config.js"></script><script src="./assets/js/supabase-client.js"></script>
-<script src="./assets/js/auth-guard.js" defer></script><script src="./assets/js/site-nav.js" defer></script>  <link rel="icon" type="image/png" href="./assets/images/logo-kemenag-ospai.png">
-</head><body data-protected="true"><a class="skip-link" href="#main-content">Lewati ke konten utama</a><div class="topbar"><div class="container topbar-inner"><span>Organisasi Santri Pondok Pesantren Al-Ihsan</span><span><i class="live-dot"></i> Pusat Informasi Kementerian Keagamaan</span></div></div>
-<header class="site-header"><div class="container header-inner">
-<a class="brand" href="home.html"><span class="brand-mark">K<span>+</span></span><span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span></a>
-<button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Buka navigasi"><span></span><span></span><span></span></button>
-<nav class="main-nav" id="main-navigation" aria-label="Navigasi utama">
-<a class="nav-link " href="home.html">Beranda</a>
-<div class="nav-group"><button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="profil-submenu">Profil <span>⌄</span></button><div class="dropdown-menu" id="profil-submenu"><a href="profil.html">Profil Divisi</a><a href="sejarah.html">Sejarah</a><a href="visi-misi.html">Visi dan Misi</a><a href="anggota.html">Anggota Divisi</a></div></div>
-<div class="nav-group"><button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="agenda-nav-submenu">Agenda Kegiatan <span>⌄</span></button><div class="dropdown-menu agenda-dropdown" id="agenda-nav-submenu"><a href="agenda.html">Kalender dan seluruh agenda</a><a href="agenda-detail.html?id=haul">Haul</a><a href="agenda-detail.html?id=nisfu-syaban">Nisfu Syaban</a><a href="agenda-detail.html?id=milad-isra-miraj">Malam Puncak Milad dan Isra Mi'raj</a><a href="berlian.html">BERLIAN</a><a href="agenda-detail.html?id=ziarah-kubro">Ziarah Kubro</a><a href="agenda-detail.html?id=istighosah">Istighosah</a></div></div>
-<a class="nav-link " href="notulensi.html">Notulensi</a><a class="nav-link " href="uang-kas.html">Uang Kas</a><a class="nav-link " href="dokumentasi.html">Dokumentasi</a><a class="nav-link " href="arsip.html">Arsip</a>
-<a class="nav-admin" href="admin.html">Dashboard Admin ↗</a><button class="nav-logout" type="button" data-logout>Keluar</button></nav></div></header><main id="main-content"><section class="page-hero"><div class="container"><span class="kicker light">STRUKTUR PENGURUS</span><h1>Anggota <em>Divisi.</em></h1><p>Kenali anggota yang bekerja bersama menjalankan program dan kegiatan Kementerian Keagamaan OSPAI.</p></div></section><section class="page-content"><div class="container"><div class="notice"><strong>Data anggota belum dimasukkan.</strong><p>Foto, nama, jabatan, dan tautan Instagram akan diisi setelah modul manajemen anggota dihubungkan ke database dan Supabase Storage.</p></div><div class="member-placeholder-grid"><div class="member-placeholder"><span>+</span><strong>Profil anggota</strong><small>Foto, nama, dan Instagram</small></div><div class="member-placeholder"><span>+</span><strong>Profil anggota</strong><small>Foto, nama, dan Instagram</small></div><div class="member-placeholder"><span>+</span><strong>Profil anggota</strong><small>Foto, nama, dan Instagram</small></div></div></div></section></main><footer class="site-footer"><div class="container footer-main"><a class="brand footer-brand" href="home.html"><span class="brand-mark">K<span>+</span></span><span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span></a><p>Pusat informasi dan administrasi Divisi Kementerian Keagamaan OSPAI.</p><a href="#top" class="back-top">Kembali ke atas â†‘</a></div><div class="container footer-bottom">© <span data-current-year>2026</span> Kemenag OSPAI Al-Ihsan</div></footer><div class="toast" id="site-toast" role="status" aria-live="polite"></div></body></html>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Profil anggota Divisi Kementerian Keagamaan OSPAI Pondok Pesantren Al-Ihsan.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#123f32">
+  <title>Anggota Divisi | Kemenag OSPAI</title>
+  <link rel="stylesheet" href="./assets/css/style.css">
+  <link rel="stylesheet" href="./assets/css/responsive-refinement.css">
+  <link rel="stylesheet" href="./assets/css/anggota.css">
+  <link rel="icon" type="image/png" href="./assets/images/logo-kemenag-ospai.png">
+  <script src="./assets/vendor/supabase.js"></script>
+  <script src="./assets/js/supabase-config.js"></script>
+  <script src="./assets/js/supabase-client.js"></script>
+  <script src="./assets/js/auth-guard.js" defer></script>
+  <script src="./assets/js/site-nav.js" defer></script>
+  <script src="./assets/js/anggota.js" defer></script>
+</head>
+<body data-protected="true">
+  <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
+
+  <div class="topbar">
+    <div class="container topbar-inner">
+      <span>Organisasi Santri Pondok Pesantren Al-Ihsan</span>
+      <span><i class="live-dot"></i> Pusat Informasi Kementerian Keagamaan</span>
+    </div>
+  </div>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="home.html">
+        <span class="brand-mark">K<span>+</span></span>
+        <span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation" aria-label="Buka navigasi">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="main-nav" id="main-navigation" aria-label="Navigasi utama">
+        <a class="nav-link" href="home.html">Beranda</a>
+        <div class="nav-group">
+          <button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="profil-submenu">Profil <span>⌄</span></button>
+          <div class="dropdown-menu" id="profil-submenu">
+            <a href="profil.html">Profil Divisi</a>
+            <a href="sejarah.html">Sejarah</a>
+            <a href="visi-misi.html">Visi dan Misi</a>
+            <a href="anggota.html" aria-current="page">Anggota Divisi</a>
+          </div>
+        </div>
+        <div class="nav-group">
+          <button class="nav-link nav-group-toggle" type="button" aria-expanded="false" aria-controls="agenda-nav-submenu">Agenda Kegiatan <span>⌄</span></button>
+          <div class="dropdown-menu agenda-dropdown" id="agenda-nav-submenu">
+            <a href="agenda.html">Kalender dan seluruh agenda</a>
+            <a href="agenda-detail.html?id=haul">Haul</a>
+            <a href="agenda-detail.html?id=nisfu-syaban">Nisfu Syaban</a>
+            <a href="agenda-detail.html?id=milad-isra-miraj">Malam Puncak Milad dan Isra Mi'raj</a>
+            <a href="berlian.html">BERLIAN</a>
+            <a href="agenda-detail.html?id=ziarah-kubro">Ziarah Kubro</a>
+            <a href="agenda-detail.html?id=istighosah">Istighosah</a>
+          </div>
+        </div>
+        <a class="nav-link" href="notulensi.html">Notulensi</a>
+        <a class="nav-link" href="uang-kas.html">Uang Kas</a>
+        <a class="nav-link" href="dokumentasi.html">Dokumentasi</a>
+        <a class="nav-link" href="arsip.html">Arsip</a>
+        <a class="nav-admin" href="admin.html">Dashboard Admin ↗</a>
+        <button class="nav-logout" type="button" data-logout>Keluar</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="page-hero">
+      <div class="container">
+        <span class="kicker light">STRUKTUR PENGURUS</span>
+        <h1>Anggota <em>Divisi.</em></h1>
+        <p>Kenali anggota yang bekerja bersama menjalankan program dan kegiatan Kementerian Keagamaan OSPAI.</p>
+      </div>
+    </section>
+
+    <section class="page-content members-content">
+      <div class="container">
+        <div class="members-heading">
+          <div>
+            <span class="kicker">PROFIL KELUARGA DIVISI</span>
+            <h2>Kenali tim Kemenag OSPAI.</h2>
+            <p>Daftar anggota, jabatan, foto, dan akun Instagram ditampilkan dalam satu tempat agar mudah dikenali oleh seluruh anggota organisasi.</p>
+          </div>
+          <button class="button primary members-add-button" id="member-add-button" type="button" hidden>+ Tambah Anggota</button>
+        </div>
+
+        <div class="members-toolbar" aria-label="Pencarian anggota">
+          <label class="members-search">
+            <span aria-hidden="true">⌕</span>
+            <input id="member-search" type="search" placeholder="Cari nama atau jabatan anggota..." autocomplete="off" aria-label="Cari nama atau jabatan anggota">
+          </label>
+          <span class="members-count" id="member-count" aria-live="polite">Memuat anggota...</span>
+        </div>
+
+        <div class="members-feedback" id="members-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="members-grid" id="members-grid" aria-live="polite"></div>
+        <div class="members-empty" id="members-empty" hidden>
+          <strong id="members-empty-title">Belum ada data anggota.</strong>
+          <p id="members-empty-copy">Profil anggota yang ditambahkan pengurus akan ditampilkan di sini.</p>
+        </div>
+        <p class="security-note" id="members-security-note">Informasi anggota hanya dapat diakses setelah masuk menggunakan akun bersama Kemenag OSPAI.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-main">
+      <a class="brand footer-brand" href="home.html">
+        <span class="brand-mark">K<span>+</span></span>
+        <span class="brand-copy"><strong>KEMENAG OSPAI</strong><small>Pondok Pesantren Al-Ihsan</small></span>
+      </a>
+      <p>Pusat informasi dan administrasi Divisi Kementerian Keagamaan OSPAI.</p>
+      <a href="#top" class="back-top">Kembali ke atas ↑</a>
+    </div>
+    <div class="container footer-bottom">© <span data-current-year>2027</span> Kemenag OSPAI Al-Ihsan</div>
+  </footer>
+
+  <dialog class="member-dialog" id="member-dialog" aria-labelledby="member-dialog-title">
+    <form class="member-form" id="member-form" method="dialog">
+      <div class="member-dialog-head">
+        <div>
+          <span class="kicker">MANAJEMEN ANGGOTA</span>
+          <h2 id="member-dialog-title">Tambah Anggota.</h2>
+        </div>
+        <button class="member-dialog-close" type="button" id="member-dialog-close" aria-label="Tutup">×</button>
+      </div>
+
+      <label class="member-field">
+        Nama lengkap
+        <input id="member-full-name" name="full_name" type="text" minlength="2" maxlength="120" autocomplete="name" required placeholder="Masukkan nama lengkap anggota">
+      </label>
+
+      <div class="member-form-grid">
+        <label class="member-field">
+          Jabatan
+          <input id="member-position" name="position" type="text" minlength="2" maxlength="120" required placeholder="Contoh: Menteri Keagamaan">
+        </label>
+        <label class="member-field">
+          Urutan tampil
+          <input id="member-sort-order" name="sort_order" type="number" min="0" max="10000" step="1" value="100" required>
+        </label>
+      </div>
+
+      <label class="member-field">
+        Instagram
+        <input id="member-instagram" name="instagram_url" type="text" maxlength="200" placeholder="@username atau https://instagram.com/username">
+        <small>Masukkan nama pengguna atau tautan profil Instagram.</small>
+      </label>
+
+      <label class="member-field">
+        Deskripsi singkat
+        <textarea id="member-bio" name="bio" rows="3" maxlength="1000" placeholder="Tuliskan keterangan singkat tentang anggota (opsional)."></textarea>
+      </label>
+
+      <label class="member-field">
+        Foto anggota
+        <input id="member-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp">
+        <small>Format JPG, PNG, atau WebP. Maksimal 5 MiB. Foto disimpan pada Supabase Storage privat.</small>
+      </label>
+
+      <div class="member-photo-preview-wrap">
+        <img class="member-photo-preview" id="member-photo-preview" alt="Pratinjau foto anggota" hidden>
+        <small id="member-photo-copy">Foto wajib dipilih ketika menambahkan anggota baru.</small>
+      </div>
+
+      <p class="member-form-error" id="member-form-error" role="alert" hidden></p>
+      <div class="member-dialog-actions">
+        <button class="member-secondary-button" type="button" id="member-cancel">Batal</button>
+        <button class="member-primary-button" id="member-save" type="submit">Simpan Anggota</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="site-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
