@@ -364,6 +364,7 @@
       return;
     }
 
+    const wasEditing = Boolean(state.editingId);
     const file = el.photo.files?.[0] || null;
     if (!state.editingId && !file) {
       setFormError('Pilih foto anggota untuk profil baru.');
@@ -434,7 +435,7 @@
       clearForm();
       await loadMembers();
       setFeedback(
-        (state.editingId ? 'Profil anggota berhasil diperbarui.' : 'Profil anggota berhasil ditambahkan.') + cleanupWarning,
+        (wasEditing ? 'Profil anggota berhasil diperbarui.' : 'Profil anggota berhasil ditambahkan.') + cleanupWarning,
         cleanupWarning ? 'error' : 'success'
       );
     } catch (error) {
@@ -456,7 +457,7 @@
     } finally {
       state.busy = false;
       el.save.disabled = false;
-      el.save.textContent = state.editingId ? 'Simpan Perubahan' : 'Simpan Anggota';
+      el.save.textContent = wasEditing ? 'Simpan Perubahan' : 'Simpan Anggota';
     }
   }
 
