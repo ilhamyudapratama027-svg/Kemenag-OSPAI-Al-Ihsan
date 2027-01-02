@@ -36,7 +36,7 @@ create table if not exists public.division_members (
   updated_at timestamptz not null default now(),
   constraint division_members_instagram_url_check check (
     instagram_url is null
-    or instagram_url ~ '^https://(www\\.)?instagram\\.com/[A-Za-z0-9._]+/?$'
+    or instagram_url ~ '^https://(www[.])?instagram[.]com/[A-Za-z0-9._]+/?$'
   )
 );
 
